@@ -20,7 +20,7 @@ class ToolScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppTopBar(
-        title: 'Whatsapp Direct',
+        title: 'Message Direct',
         isDark: theme.value == ThemeMode.dark,
         onLanguage: () => chooseLanguage(context),
         onTheme: () => chooseTheme(context, theme.value != ThemeMode.dark),

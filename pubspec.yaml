@@ -1,7 +1,7 @@
 name: whatsapp_direct_pro
-description: Open WhatsApp chats without saving contacts.
+description: Open chats without saving contacts.
 publish_to: none
-version: 1.0.0+1
+version: 1.1.0+10
 environment:
   sdk: ^3.8.1
 dependencies:
@@ -26,11 +26,11 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/icons/logo.jpg
+    - assets/icons/icon.png
 
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: assets/icons/logo.jpg
+  image_path: assets/icons/icon.png
   remove_alpha_ios: true
 

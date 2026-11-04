@@ -117,7 +117,7 @@ class _AppState extends State<MyApp> {
       valueListenable: theme,
       builder: (_, mode, child) => MaterialApp(
         debugShowCheckedModeBanner: false,
-        title: 'WhatsApp Direct Pro',
+        title: 'Message Direct',
         locale: locale,
         theme: appearance(Brightness.light),
         darkTheme: appearance(Brightness.dark),

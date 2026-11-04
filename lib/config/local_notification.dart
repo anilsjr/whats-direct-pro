@@ -107,7 +107,7 @@ class LocalNotificationService {
         }
         await notifications.zonedSchedule(
           id: hour == 10 ? 1001 : 1002,
-          title: 'WhatsApp Direct Pro',
+          title: 'Message Direct',
           body: t(hour == 10 ? 'reminderMorning' : 'reminderEvening'),
           scheduledDate: date,
           notificationDetails: NotificationDetails(

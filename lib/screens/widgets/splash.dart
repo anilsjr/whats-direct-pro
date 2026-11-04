@@ -63,7 +63,7 @@ class _SplashScreenState extends State<SplashScreen>
 								),
 								const SizedBox(height: 20),
 								Text(
-									'Whatsapp Direct',
+									'Message Direct',
 									style: Theme.of(context).textTheme.headlineSmall?.copyWith(
 										color: colors.primary,
 										fontWeight: FontWeight.w700,

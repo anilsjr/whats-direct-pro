@@ -146,7 +146,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 const SizedBox(height: 36),
                 const Icon(Icons.chat_rounded, size: 32),
                 const SizedBox(height: 12),
-                const Center(child: Text('WhatsApp Direct Pro')),
+                const Center(child: Text('Message Direct')),
                 const SizedBox(height: 6),
                 Center(
                   child: Text(

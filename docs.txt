@@ -1,4 +1,4 @@
-Build a Flutter app for android phones named "WhatsApp Direct Pro" (package: whatsapp_direct_pro). It opens a WhatsApp chat with any number without saving a contact. Android and iOS.
+Build a Flutter app for Android phones named "Message Direct" (package: whatsapp_direct_pro). It opens a chat with any number without saving a contact. Android and iOS.
 
 =====================================================
 CODING STYLE: "ponytail" (lazy senior dev) - follow strictly

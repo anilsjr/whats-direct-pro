@@ -32,11 +32,25 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            val keystorePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD")
+                .orNull ?: error("ANDROID_KEYSTORE_PASSWORD is not set")
+            val keyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS")
+                .orNull ?: error("ANDROID_KEY_ALIAS is not set")
+            val keyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD")
+                .orNull ?: error("ANDROID_KEY_PASSWORD is not set")
+
+            storeFile = rootProject.file("whatsappdirectpro.jks")
+            storePassword = keystorePassword
+            this.keyAlias = keyAlias
+            this.keyPassword = keyPassword
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
             proguardFiles("proguard-rules.pro")
         }
     }
