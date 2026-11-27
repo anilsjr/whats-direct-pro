@@ -147,35 +147,47 @@ class _ToolCard extends StatelessWidget {
       elevation: 0,
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: Icon(icon, color: colors.outline),
+        leading: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: colors.primaryContainer,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: colors.onPrimaryContainer, size: 20),
+        ),
         title: Row(
           children: [
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
             if (pro)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: colors.primary,
+                  color: colors.primaryContainer,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   'PRO',
                   style: TextStyle(
-                    color: colors.onPrimary,
+                    color: colors.onPrimaryContainer,
                     fontSize: 10,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
                   ),
                 ),
               ),
           ],
         ),
-        subtitle: Text(description),
-        trailing: Icon(Icons.chevron_right, color: colors.outline),
+        subtitle: Text(
+          description,
+          style: TextStyle(color: colors.onSurfaceVariant),
+        ),
+        trailing: Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
         onTap: () {},
       ),
     );

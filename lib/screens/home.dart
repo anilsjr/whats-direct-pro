@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:country_picker/country_picker.dart';
 import 'package:phone_numbers_parser/phone_numbers_parser.dart';
 import '../main.dart';
@@ -17,12 +18,20 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final phone = TextEditingController(), message = TextEditingController();
   final focus = FocusNode();
-  late Country country =
-      Country.tryParse(prefs.getString('country') ?? 'IN') ??
-      Country.parse('IN');
+  late Country country = _initialCountry();
   late List<String> samples = prefs.getStringList('samples') ?? [];
   String? error;
   bool sending = false;
+
+  Country _initialCountry() {
+    final saved = prefs.getString('country');
+    if (saved != null) {
+      final parsed = Country.tryParse(saved);
+      if (parsed != null) return parsed;
+    }
+    return defaultCountry();
+  }
+
   @override
   void dispose() {
     phone.dispose();
@@ -32,11 +41,40 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> choose(Country next) async {
-    setState(() => country = next);
+    if (next.countryCode != country.countryCode) {
+      setState(() => country = next);
+    }
     if (!await persist(prefs.setString('country', next.countryCode)) &&
         mounted) {
       notice(context, 'errSave');
     }
+  }
+
+  void _onPhoneChanged(String value) {
+    final detected = detectCountryFromInput(value, current: country);
+    if (detected != null && detected.countryCode != country.countryCode) {
+      choose(detected);
+    }
+    if (error != null || value.isEmpty || value.length == 1) {
+      setState(() => error = null);
+    }
+  }
+
+  Future<void> _pastePhone() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text?.trim();
+    if (text == null || text.isEmpty || !mounted) return;
+    phone.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    _onPhoneChanged(text);
+    setState(() {});
+  }
+
+  void _clearPhone() {
+    phone.clear();
+    setState(() => error = null);
   }
 
   Future<void> editSamples([String? remove]) async {
@@ -100,7 +138,8 @@ class _HomePageState extends State<HomePage> {
     final detected = PhoneNumber.parse('+$digits').isoCode.name;
     if (normalize(phone.text).startsWith('+') ||
         normalize(phone.text).startsWith('00')) {
-      await choose(Country.parse(detected));
+      final detectedCountry = Country.tryParse(detected);
+      if (detectedCountry != null) await choose(detectedCountry);
     }
     final opened = await openChat(digits, message.text);
     if (opened) {
@@ -154,7 +193,10 @@ class _HomePageState extends State<HomePage> {
                     children: [
                       Text(
                         t('country'),
-                        style: Theme.of(context).textTheme.labelLarge,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Card(
@@ -166,19 +208,64 @@ class _HomePageState extends State<HomePage> {
                           ),
                           leading: Text(
                             country.flagEmoji,
-                            style: const TextStyle(fontSize: 28),
+                            style: const TextStyle(fontSize: 26),
                           ),
                           title: Text(
                             country.getTranslatedName(context) ?? country.name,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
-                          subtitle: Text(
-                            '+${country.phoneCode}',
-                            textDirection: TextDirection.ltr,
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.primaryContainer,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  '+${country.phoneCode}',
+                                  textDirection: TextDirection.ltr,
+                                  style: TextStyle(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onPrimaryContainer,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                            ],
                           ),
-                          trailing: const Icon(Icons.keyboard_arrow_down),
                           onTap: () => showCountryPicker(
                             context: context,
                             showPhoneCode: true,
+                            countryListTheme: CountryListThemeData(
+                              backgroundColor: Theme.of(
+                                context,
+                              ).colorScheme.surface,
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(24),
+                              ),
+                              bottomSheetHeight:
+                                  MediaQuery.sizeOf(context).height * 0.78,
+                              inputDecoration: InputDecoration(
+                                hintText: t('country'),
+                                prefixIcon: const Icon(Icons.search_rounded),
+                              ),
+                            ),
                             onSelect: choose,
                           ),
                         ),
@@ -191,14 +278,27 @@ class _HomePageState extends State<HomePage> {
                         keyboardType: TextInputType.phone,
                         autofillHints: const [AutofillHints.telephoneNumber],
                         textInputAction: TextInputAction.next,
-                        onChanged: (_) {
-                          if (error != null) setState(() => error = null);
-                        },
+                        onChanged: _onPhoneChanged,
                         decoration: InputDecoration(
                           labelText: t('phone'),
                           hintText: t('phoneHint'),
                           errorText: error == null ? null : t(error!),
                           prefixIcon: const Icon(Icons.phone_outlined),
+                          suffixIcon: phone.text.isEmpty
+                              ? IconButton(
+                                  onPressed: _pastePhone,
+                                  icon: const Icon(
+                                    Icons.content_paste_rounded,
+                                    size: 20,
+                                  ),
+                                )
+                              : IconButton(
+                                  onPressed: _clearPhone,
+                                  icon: const Icon(
+                                    Icons.close_rounded,
+                                    size: 20,
+                                  ),
+                                ),
                         ),
                       ),
                       SizedBox(height: gap),

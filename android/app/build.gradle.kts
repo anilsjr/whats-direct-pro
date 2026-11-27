@@ -1,4 +1,12 @@
-﻿plugins {
+﻿import java.util.Properties
+
+val keystorePropertiesFile = rootProject.file("key.properties")
+val keystoreProperties = Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(keystorePropertiesFile.inputStream())
+}
+
+plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -34,17 +42,12 @@ android {
 
     signingConfigs {
         create("release") {
-            val keystorePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD")
-                .orNull ?: error("ANDROID_KEYSTORE_PASSWORD is not set")
-            val keyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS")
-                .orNull ?: error("ANDROID_KEY_ALIAS is not set")
-            val keyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD")
-                .orNull ?: error("ANDROID_KEY_PASSWORD is not set")
-
-            storeFile = rootProject.file("whatsappdirectpro.jks")
-            storePassword = keystorePassword
-            this.keyAlias = keyAlias
-            this.keyPassword = keyPassword
+            storeFile = rootProject.file(
+                keystoreProperties.getProperty("storeFile", "whatsappdirectpro.jks"),
+            )
+            storePassword = keystoreProperties.getProperty("storePassword")
+            this.keyAlias = keystoreProperties.getProperty("keyAlias")
+            this.keyPassword = keystoreProperties.getProperty("keyPassword")
         }
     }
 
