@@ -5,7 +5,10 @@ import 'package:phone_numbers_parser/phone_numbers_parser.dart';
 import '../main.dart';
 import '../config/lang.dart';
 import '../utils/app_utils.dart';
+import '../utils/workspace_store.dart';
+import 'schedule_reminder.dart';
 import 'settings.dart';
+import 'template_manager.dart';
 import 'tools.dart';
 import 'widgets/msg_template.dart';
 
@@ -143,6 +146,7 @@ class _HomePageState extends State<HomePage> {
     }
     final opened = await openChat(digits, message.text);
     if (opened) {
+      await WorkspaceStore.recordSend(digits);
       final rows = prefs.getStringList('recent') ?? [];
       rows.removeWhere((row) => row.split('|').elementAtOrNull(1) == digits);
       rows.insert(
@@ -313,9 +317,37 @@ class _HomePageState extends State<HomePage> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Text(
-                        t('samples'),
-                        style: Theme.of(context).textTheme.labelLarge,
+                      Row(
+                        children: [
+                          Text(
+                            t('samples'),
+                            style: Theme.of(context).textTheme.labelLarge,
+                          ),
+                          const Spacer(),
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                            ),
+                            onPressed: () async {
+                              final tpl = await Navigator.of(context)
+                                  .push<MessageTemplate>(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const TemplateManagerScreen(
+                                            pickMode: true,
+                                          ),
+                                    ),
+                                  );
+                              if (tpl != null && mounted) {
+                                message.text = tpl.apply();
+                              }
+                            },
+                            child: const Text('Templates'),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 4),
                       MessageTemplateList(
@@ -325,17 +357,46 @@ class _HomePageState extends State<HomePage> {
                         onLongPress: editSamples,
                       ),
                       SizedBox(height: gap),
-                      FilledButton.icon(
-                        onPressed: sending ? null : send,
-                        icon: sending
-                            ? const SizedBox.square(
-                                dimension: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: sending ? null : send,
+                              icon: sending
+                                  ? const SizedBox.square(
+                                      dimension: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(Icons.send_rounded),
+                              label: Text(t('send')),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Tooltip(
+                            message: 'Schedule Reminder',
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(54, 54),
+                                padding: EdgeInsets.zero,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
                                 ),
-                              )
-                            : const Icon(Icons.send_rounded),
-                        label: Text(t('send')),
+                              ),
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => ScheduleReminderScreen(
+                                    initialPhone: phone.text,
+                                    initialCountry: country,
+                                    initialMessage: message.text,
+                                  ),
+                                ),
+                              ),
+                              child: const Icon(Icons.alarm_add_outlined),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 12),
                       Row(

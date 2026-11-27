@@ -152,6 +152,74 @@ class LocalNotificationService {
       return false;
     }
   }
+
+  /// Schedules a one-time follow-up notification for a specific reminder.
+  Future<bool> scheduleFollowUp({
+    required int notificationId,
+    required String title,
+    required String body,
+    required DateTime scheduledAt,
+  }) async {
+    if (!isSupported) return true;
+    try {
+      await prepare();
+      final android = notifications
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      final ios = notifications
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >();
+      final allowed = android != null
+          ? await android.requestNotificationsPermission()
+          : await ios?.requestPermissions(
+              alert: true,
+              badge: false,
+              sound: true,
+            );
+      if (allowed != true) return false;
+
+      tz.setLocalLocation(
+        tz.getLocation((await FlutterTimezone.getLocalTimezone()).identifier),
+      );
+      final target = tz.TZDateTime.from(scheduledAt, tz.local);
+      if (!target.isAfter(tz.TZDateTime.now(tz.local))) return false;
+
+      await notifications.zonedSchedule(
+        id: notificationId,
+        title: title,
+        body: body,
+        scheduledDate: target,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'follow_up_reminders',
+            'Follow-up Reminders',
+            channelDescription: 'Scheduled message follow-up reminders',
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+          iOS: DarwinNotificationDetails(
+            presentAlert: true,
+            presentSound: true,
+          ),
+        ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Cancels a previously scheduled follow-up notification.
+  Future<void> cancelFollowUp(int notificationId) async {
+    if (!isSupported) return;
+    try {
+      await prepare();
+      await notifications.cancel(id: notificationId);
+    } catch (_) {}
+  }
 }
 
 late LocalNotificationService localNotification;
